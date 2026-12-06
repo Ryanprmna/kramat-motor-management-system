@@ -1,19 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kasir</title>
-    <link rel="stylesheet" href="../CSS/style.css" />
-    <link rel="stylesheet" href="../CSS/kasir.css" />
-    <link rel="stylesheet" href="../CSS/komponen.css" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <nav class="navbar" aria-label="Navigasi utama">
@@ -27,7 +17,7 @@
 
       <div class="navbar-extra">
         <a href="#" class="akun">
-          <img src="../Asset/image/avatar-default.jpg" alt="Foto akun" />
+          <img src="Asset/image/avatar-default.jpg" alt="Foto akun" />
         </a>
         <button
           type="button"
@@ -249,12 +239,34 @@
           <div class="kartu-header">
             <h2>Transaksi terakhir</h2>
           </div>
+
+          <div class="riwayat-filter">
+            <div class="form-field">
+              <label for="filter-bulan-kasir">Bulan</label>
+              <select id="filter-bulan-kasir">
+                <option value="all" selected>Semua bulan</option>
+                <option value="0">Januari</option>
+                <option value="1">Februari</option>
+                <option value="2">Maret</option>
+                <option value="3">April</option>
+                <option value="4">Mei</option>
+                <option value="5">Juni</option>
+                <option value="6">Juli</option>
+                <option value="7">Agustus</option>
+                <option value="8">September</option>
+                <option value="9">Oktober</option>
+                <option value="10">November</option>
+                <option value="11">Desember</option>
+              </select>
+            </div>
+          </div>
+
           <div class="halaman-tabel-wrap">
             <table class="tabel-data" data-tabel-halaman="riwayat-kasir">
               <thead>
                 <tr>
                   <th>No. Transaksi</th>
-                  <th>Waktu</th>
+                  <th>Tanggal</th>
                   <th class="kolom-angka">Total</th>
                   <th>Aksi</th>
                 </tr>
@@ -279,13 +291,5 @@
         >&uarr; Ke atas</a
       >
     </footer>
-
-    <script src="../JS/data.js"></script>
-    <script src="../JS/popUp.js"></script>
-    <script>
-      pasangPopup(["detail-transaksi", "berhasil", "akun"]);
-    </script>
-    <script src="../JS/script.js"></script>
-    <script src="../JS/transaksi.js"></script>
   </body>
 </html>

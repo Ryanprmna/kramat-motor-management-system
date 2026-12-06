@@ -1,3 +1,21 @@
+import { getData, getSession } from "../store.js";
+import { logout } from "../logic/auth.js";
+import { uang } from "./shared.js";
+import {
+  hapusBarang,
+  hapusJasa,
+  hapusKategori,
+  hapusPegawai,
+  tambahBarang,
+  tambahJasa,
+  tambahKategori,
+  tambahPegawai,
+  tambahStok,
+  ubahBarang,
+  ubahJasa,
+  ubahPegawai,
+} from "../logic/master.js";
+
 const TEMPLATE_POPUP = {
   hapus: `
     <dialog class="popup" id="popup-hapus" role="alertdialog" aria-labelledby="hapus-judul">
@@ -252,7 +270,7 @@ const TEMPLATE_POPUP = {
   akun: `
     <dialog class="popup" id="popup-akun" aria-labelledby="akun-judul">
       <div class="popup-kotak popup-kotak-kecil popup-akun">
-        <img class="akun-foto" src="../Asset/image/avatar-default.jpg" alt="" />
+        <img class="akun-foto" src="Asset/image/avatar-default.jpg" alt="" />
         <h2 id="akun-judul" data-isi="nama"></h2>
         <p class="popup-sub" data-isi="keterangan"></p>
         <form method="dialog" class="form-aksi form-aksi-tengah">
@@ -263,8 +281,7 @@ const TEMPLATE_POPUP = {
     </dialog>`,
 };
 
-/* ---------- 2. PEMASANGAN ---------- */
-function pasangPopup(daftar) {
+export function pasangPopup(daftar) {
   const html = daftar
     .map((nama) => {
       if (!TEMPLATE_POPUP[nama]) {
@@ -274,11 +291,10 @@ function pasangPopup(daftar) {
       return TEMPLATE_POPUP[nama];
     })
     .join("");
-  document.body.insertAdjacentHTML("beforeend", html);
-}
 
-/* ---------- 3. HELPER ---------- */
-const rupiah = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+  const root = document.getElementById("popup-root") || document.body;
+  root.insertAdjacentHTML("beforeend", html);
+}
 
 const isiTeks = (dialog, kunci, nilai) =>
   dialog
@@ -290,9 +306,11 @@ const isiNilai = (dialog, kunci, nilai) =>
     .querySelectorAll(`[name="${kunci}"]`)
     .forEach((el) => (el.value = nilai));
 
-function tampilkanBerhasil(pesan) {
+export function tampilkanBerhasil(pesan, judul = "Berhasil") {
   const dialog = document.getElementById("popup-berhasil");
   if (!dialog) return;
+  const judulEl = dialog.querySelector("#berhasil-judul");
+  if (judulEl) judulEl.textContent = judul;
   isiTeks(dialog, "pesan", pesan);
   if (!dialog.open) dialog.showModal();
 }
@@ -319,7 +337,7 @@ function isiIdOtomatis(dialog) {
   kunci.value = idBerikutnya(aturan.awalan, aturan.tabel);
 }
 
-/* MODE TAMBAH / UBAH*/
+/* MODE TAMBAH / UBAH */
 function aturMode(dialog, mode) {
   dialog.dataset.mode = mode;
 
@@ -339,27 +357,31 @@ function aturMode(dialog, mode) {
   if (kunci) kunci.readOnly = true;
 }
 
-/* ---------- 5. RINCIAN TRANSAKSI ---------- */
-
 function isiRincianTransaksi(dialog) {
   const nomor = dialog.querySelector('[data-isi="nomor"]').textContent.trim();
-  const trx = DATA_TRANSAKSI[nomor];
+  const trx = getData().transaksi[nomor];
   if (!trx) return;
+
   isiTeks(dialog, "waktu", trx.waktu);
   isiTeks(dialog, "kasir", trx.kasir);
   isiTeks(
     dialog,
     "total",
-    rupiah(trx.item.reduce((j, i) => j + i.jml * i.harga, 0)),
+    uang(
+      (trx.item || []).reduce(
+        (j, i) => j + Number(i.jml) * Number(i.harga),
+        0,
+      ),
+    ),
   );
-  dialog.querySelector("tbody").innerHTML = trx.item
+  dialog.querySelector("tbody").innerHTML = (trx.item || [])
     .map(
       (i) => `
       <tr>
         <td>${i.nama} <span class="jenis-item">${i.jenis}</span></td>
         <td class="kolom-angka">${i.jml}</td>
-        <td class="kolom-angka">${rupiah(i.harga)}</td>
-        <td class="kolom-angka">${rupiah(i.jml * i.harga)}</td>
+        <td class="kolom-angka">${uang(i.harga)}</td>
+        <td class="kolom-angka">${uang(i.jml * i.harga)}</td>
       </tr>`,
     )
     .join("");
@@ -367,14 +389,11 @@ function isiRincianTransaksi(dialog) {
 
 const PENGISI = { "popup-detail-transaksi": isiRincianTransaksi };
 
-/* ---------- 6. BUKA POPUP ---------- */
-function bukaPopup(pemicu) {
+export function bukaPopup(pemicu) {
   const { popup, mode, sumber, ...statis } = pemicu.dataset;
   const dialog = document.getElementById(popup);
   if (!dialog) {
-    console.warn(
-      `Dialog #${popup} belum dipasang. Cek pasangPopup([...]) di halaman ini.`,
-    );
+    console.warn(`Dialog #${popup} belum dipasang.`);
     return;
   }
 
@@ -386,7 +405,6 @@ function bukaPopup(pemicu) {
     data = { ...terpilih.dataset, ...statis };
   }
 
-  /* tombol Detail di kasir tidak punya data-nomor: ambil dari baris tabel */
   if (popup === "popup-detail-transaksi" && !data.nomor) {
     const baris = pemicu.closest("tr");
     data = { ...data, nomor: baris?.cells[0].textContent.trim() };
@@ -407,241 +425,43 @@ function bukaPopup(pemicu) {
   dialog.showModal();
 }
 
-/* ---------- 6b. AKSI FORM (tambah, ubah, hapus, stok, kategori) ---------- */
-const statusStok = (stok, min) =>
-  stok === 0
-    ? ["Habis", "baris-habis stok-habis", "lencana-habis"]
-    : stok < min
-      ? ["Menipis", "baris-menipis", "lencana-menipis"]
-      : ["Aman", "baris-aman", "lencana-aman"];
-
-function barisBarang(d, checked) {
-  const stok = Number(d.stok);
-  const min = Number(d.min);
-  const [label, kelas, lencana] = statusStok(stok, min);
-  return `<tr class="${kelas}">
-    <td data-label="Pilih"><input type="radio" name="pilih-barang" class="pilih" aria-label="Pilih ${d.nama}" data-kode="${d.kode}" data-nama="${d.nama}" data-kategori="${d.kategori}" data-harga="${d.harga}" data-stok="${stok}" data-min="${min}"${checked ? " checked" : ""}></td>
-    <td data-label="Kode">${d.kode}</td>
-    <td data-label="Nama Barang" class="kolom-nama">${d.nama}</td>
-    <td data-label="Kategori">${d.kategori}</td>
-    <td data-label="Harga Jual">${rupiah(d.harga)}</td>
-    <td data-label="Stok / Min." class="stok-angka"><span class="stok-sekarang">${stok}</span>/<span class="stok-minimum">${min}</span></td>
-    <td data-label="Status"><span class="lencana ${lencana}">${label}</span></td>
-  </tr>`;
-}
-
-function barisJasa(d, checked) {
-  return `<tr>
-    <td data-label="Pilih"><input type="radio" name="pilih-jasa" class="pilih" aria-label="Pilih ${d.nama}" data-kode="${d.kode}" data-nama="${d.nama}" data-harga="${d.harga}" data-deskripsi="${d.deskripsi || ""}"${checked ? " checked" : ""}></td>
-    <td data-label="ID Jasa">${d.kode}</td>
-    <td data-label="Nama Jasa" class="kolom-nama">${d.nama}</td>
-    <td data-label="Deskripsi" class="kolom-deskripsi">${d.deskripsi || ""}</td>
-    <td data-label="Harga" class="kolom-harga">${rupiah(d.harga)}</td>
-  </tr>`;
-}
-
-function barisPegawai(d, checked) {
-  return `<tr>
-    <td data-label="Pilih"><input type="radio" name="pilih-pegawai" class="pilih" aria-label="Pilih ${d.nama}" data-kode="${d.kode}" data-username="${d.username}" data-nama="${d.nama}" data-hp="${d.hp}"${checked ? " checked" : ""}></td>
-    <td data-label="ID Pegawai">${d.kode}</td>
-    <td data-label="Nama" class="kolom-nama">${d.nama}</td>
-    <td data-label="Username">${d.username}</td>
-    <td data-label="No. HP">${d.hp}</td>
-  </tr>`;
-}
-
-function gantiBaris(lama, html) {
-  const wadah = document.createElement("tbody");
-  wadah.innerHTML = html;
-  lama.replaceWith(wadah.firstElementChild);
-}
-
-function perbaruiStokMenipis() {
-  const daftar = document.getElementById("daftar-stok-menipis");
-  if (!daftar) return;
-  daftar.innerHTML = BARANG.filter((b) => Number(b.stok) < Number(b.min))
-    .map(
-      (b) => `<li class="stok-item${Number(b.stok) === 0 ? " stok-habis" : ""}">
-        <span class="stok-nama">${b.nama}</span>
-        <span class="stok-angka"><span class="stok-sekarang">${b.stok}</span>/<span class="stok-minimum">${b.min}</span></span>
-      </li>`,
-    )
-    .join("");
-}
-
-function segarkanOwner() {
-  simpanData();
-  if (typeof muatData === "function") muatData();
-  perbaruiStokMenipis();
-}
-
-function simpanBarang(dialog, data) {
-  if (dialog.dataset.mode === "ubah" && dialog._terpilih) {
-    const barang = BARANG.find((b) => b.kode === dialog._terpilih.dataset.kode);
-    if (barang) {
-      barang.nama = data.nama;
-      barang.kategori = data.kategori;
-      barang.harga = Number(data.harga);
-      barang.min = Number(data.min);
-    }
-  } else {
-    BARANG.push({
-      kode: data.kode,
-      nama: data.nama,
-      kategori: data.kategori,
-      harga: Number(data.harga),
-      stok: Number(data.stok) || 0,
-      min: Number(data.min) || 0,
-    });
-  }
-  segarkanOwner();
-}
-
-function simpanJasa(dialog, data) {
-  if (dialog.dataset.mode === "ubah" && dialog._terpilih) {
-    const jasa = JASA.find((j) => j.kode === dialog._terpilih.dataset.kode);
-    if (jasa) {
-      jasa.nama = data.nama;
-      jasa.harga = Number(data.harga);
-      jasa.deskripsi = data.deskripsi || "";
-    }
-  } else {
-    JASA.push({
-      kode: data.kode,
-      nama: data.nama,
-      harga: Number(data.harga),
-      deskripsi: data.deskripsi || "",
-    });
-  }
-  segarkanOwner();
-}
-
-function simpanPegawai(dialog, data) {
-  const usernameKecil = String(data.username || "").trim().toLowerCase();
-
-  if (dialog.dataset.mode === "ubah" && dialog._terpilih) {
-    const kode = dialog._terpilih.dataset.kode;
-    const pegawai = PEGAWAI.find((p) => p.kode === kode);
-    if (pegawai) {
-      const usernameLamaKecil = String(pegawai.username || "").trim().toLowerCase();
-      pegawai.nama = data.nama;
-      pegawai.username = data.username;
-      pegawai.hp = data.hp;
-
-      /* Perbarui / buat entri AKUN */
-      let akun = AKUN.find(
-        (a) => String(a.username).toLowerCase() === usernameLamaKecil
-      );
-      if (akun) {
-        akun.username = usernameKecil;
-        akun.nama = data.nama;
-        if (data.sandi) akun.password = data.sandi;
-      } else {
-        /* Belum ada akunnya — buat baru */
-        AKUN.push({
-          username: usernameKecil,
-          password: data.sandi || usernameKecil + "123",
-          role: "kasir",
-          nama: data.nama,
-        });
-      }
-    }
-  } else {
-    PEGAWAI.push({
-      kode: data.kode,
-      nama: data.nama,
-      username: data.username,
-      hp: data.hp,
-    });
-
-    /* Tambahkan akun baru ke AKUN */
-    AKUN.push({
-      username: usernameKecil,
-      password: data.sandi || usernameKecil + "123",
-      role: "kasir",
-      nama: data.nama,
-    });
-  }
-  segarkanOwner();
-}
-
-function tambahStok(dialog, data) {
-  const p = dialog._terpilih;
-  if (!p) return;
-  const barang = BARANG.find((b) => b.kode === p.dataset.kode);
-  if (!barang) return;
-  barang.stok = Number(barang.stok) + Number(data.jumlah);
-  segarkanOwner();
-}
-
 function hapus(dialog) {
   const terpilih = dialog._terpilih;
   const baris = terpilih?.closest("tr");
-  if (!baris) return;
+  if (!baris) return { ok: true };
 
   const kode = terpilih.dataset.kode;
   const bagian = baris.closest("section")?.id;
 
-  if (bagian === "kelola-data-barang") {
-    const i = BARANG.findIndex((b) => b.kode === kode);
-    if (i >= 0) BARANG.splice(i, 1);
-    BARANG.forEach((b, n) => (b.kode = `SP-${String(n + 1).padStart(3, "0")}`));
-  } else if (bagian === "kelola-jasa") {
-    const i = JASA.findIndex((j) => j.kode === kode);
-    if (i >= 0) JASA.splice(i, 1);
-  } else if (bagian === "kelola-akun-pegawai") {
-    const i = PEGAWAI.findIndex((p) => p.kode === kode);
-    if (i >= 0) {
-      /* Hapus juga dari AKUN */
-      const usernameKecil = String(PEGAWAI[i].username || "").trim().toLowerCase();
-      const iAkun = AKUN.findIndex(
-        (a) => String(a.username).toLowerCase() === usernameKecil
-      );
-      if (iAkun >= 0) AKUN.splice(iAkun, 1);
-      PEGAWAI.splice(i, 1);
-    }
-  }
-
-  segarkanOwner();
+  if (bagian === "kelola-data-barang") return hapusBarang(kode);
+  if (bagian === "kelola-jasa") return hapusJasa(kode);
+  if (bagian === "kelola-akun-pegawai") return hapusPegawai(kode);
+  return { ok: true };
 }
 
-function tambahKategori(nama) {
-  nama = (nama || "").trim();
-  if (!nama || KATEGORI.includes(nama)) return;
-  KATEGORI.push(nama);
-  simpanData();
-  if (typeof muatKategori === "function") muatKategori();
-}
-
-function hapusKategori(nama) {
-  if (!nama || BARANG.some((b) => b.kategori === nama)) return;
-  const i = KATEGORI.indexOf(nama);
-  if (i >= 0) KATEGORI.splice(i, 1);
-  simpanData();
-  if (typeof muatKategori === "function") muatKategori();
-}
-
-document.addEventListener("submit", (e) => {
-  const dialog = e.target.closest("dialog.popup");
-  if (!dialog || e.submitter?.value === "batal") return;
-  const data = Object.fromEntries(new FormData(e.target));
+function tanganiSubmit(dialog, data) {
   switch (dialog.id) {
-    case "popup-barang":
-      simpanBarang(dialog, data);
+    case "popup-barang": {
+      const ubah = dialog.dataset.mode === "ubah";
+      const hasil = ubah
+        ? ubahBarang(dialog._terpilih?.dataset.kode, data)
+        : tambahBarang(data);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil(
-        dialog.dataset.mode === "ubah"
-          ? "Data barang berhasil diperbarui."
-          : "Barang berhasil ditambahkan.",
+        ubah ? "Data barang berhasil diperbarui." : "Barang berhasil ditambahkan.",
       );
-    case "popup-jasa":
-      simpanJasa(dialog, data);
+    }
+    case "popup-jasa": {
+      const ubah = dialog.dataset.mode === "ubah";
+      const hasil = ubah
+        ? ubahJasa(dialog._terpilih?.dataset.kode, data)
+        : tambahJasa(data);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil(
-        dialog.dataset.mode === "ubah"
-          ? "Data jasa berhasil diperbarui."
-          : "Jasa berhasil ditambahkan.",
+        ubah ? "Data jasa berhasil diperbarui." : "Jasa berhasil ditambahkan.",
       );
+    }
     case "popup-pegawai": {
-      /* Validasi konfirmasi password (hanya mode tambah) */
       if (dialog.dataset.mode === "tambah" && data.sandi !== data.sandi2) {
         const inputSandi2 = dialog.querySelector("#pegawai-sandi2");
         inputSandi2?.setCustomValidity("Password tidak cocok.");
@@ -649,41 +469,95 @@ document.addEventListener("submit", (e) => {
         return;
       }
       dialog.querySelector("#pegawai-sandi2")?.setCustomValidity("");
-      simpanPegawai(dialog, data);
+      const ubah = dialog.dataset.mode === "ubah";
+      const hasil = ubah
+        ? ubahPegawai(dialog._terpilih?.dataset.kode, data)
+        : tambahPegawai(data);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil(
-        dialog.dataset.mode === "ubah"
+        ubah
           ? "Akun pegawai berhasil diperbarui."
           : "Akun pegawai berhasil ditambahkan.",
       );
     }
-    case "popup-stok":
-      tambahStok(dialog, data);
+    case "popup-stok": {
+      const hasil = tambahStok(dialog._terpilih?.dataset.kode, data.jumlah);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil("Stok barang berhasil ditambahkan.");
-    case "popup-tambah-kategori":
-      tambahKategori(data.nama);
+    }
+    case "popup-tambah-kategori": {
+      const hasil = tambahKategori(data.nama);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil("Kategori berhasil ditambahkan.");
-    case "popup-hapus-kategori":
-      hapusKategori(data.kategori);
+    }
+    case "popup-hapus-kategori": {
+      const hasil = hapusKategori(data.kategori);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil("Kategori berhasil dihapus.");
+    }
     case "popup-hapus": {
       const jenis =
         dialog.querySelector('[data-isi="jenis"]')?.textContent.trim() ||
         "data";
-      hapus(dialog);
+      const hasil = hapus(dialog);
+      if (!hasil.ok) return tampilkanBerhasil(hasil.error, "Perhatian");
       return tampilkanBerhasil(
         `${jenis[0].toUpperCase()}${jenis.slice(1)} berhasil dihapus.`,
       );
     }
   }
-});
+}
 
-document.addEventListener("click", (e) => {
-  const tutup = e.target.closest("[data-tutup]");
-  if (tutup) return tutup.closest("dialog")?.close();
-  const pemicu = e.target.closest("[data-popup]");
-  if (pemicu) {
-    e.preventDefault();
-    return bukaPopup(pemicu);
-  }
-  if (e.target.matches("dialog.popup")) e.target.close();
-});
+export function initPopupGlobal({ navigate }) {
+  if (initPopupGlobal.done) return;
+  initPopupGlobal.done = true;
+
+  document.addEventListener("submit", (e) => {
+    const dialog = e.target.closest("dialog.popup");
+    if (!dialog || e.submitter?.value === "batal") return;
+    const data = Object.fromEntries(new FormData(e.target));
+    tanganiSubmit(dialog, data);
+  });
+
+  document.addEventListener("click", (e) => {
+    const tutup = e.target.closest("[data-tutup]");
+    if (tutup) {
+      tutup.closest("dialog")?.close();
+      return;
+    }
+
+    const keluar = e.target.closest("[data-keluar]");
+    if (keluar) {
+      logout();
+      navigate("#/login");
+      return;
+    }
+
+    const akun = e.target.closest(".akun");
+    if (akun) {
+      e.preventDefault();
+      const session = getSession();
+      if (!session) {
+        navigate("#/login");
+        return;
+      }
+      bukaPopup({
+        dataset: {
+          popup: "popup-akun",
+          nama: session.nama,
+          keterangan: `@${session.username} (${session.role})`,
+        },
+      });
+      return;
+    }
+
+    const pemicu = e.target.closest("[data-popup]");
+    if (pemicu) {
+      e.preventDefault();
+      bukaPopup(pemicu);
+      return;
+    }
+
+    if (e.target.matches("dialog.popup")) e.target.close();
+  });
+}

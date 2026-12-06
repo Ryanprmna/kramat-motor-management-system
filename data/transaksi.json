@@ -1,0 +1,44 @@
+[
+  {
+    "nomor": "TRX-0001",
+    "waktu": "17 Nov 2026, 11:40",
+    "kasir": "Coswara",
+    "metode": "Tunai",
+    "item": [
+      { "kode": "JS-005", "nama": "Tune Up Lengkap", "jenis": "Jasa", "jml": 1, "harga": 150000 }
+    ],
+    "total": 150000
+  },
+  {
+    "nomor": "TRX-0002",
+    "waktu": "17 Nov 2026, 13:05",
+    "kasir": "Yeyen",
+    "metode": "Tunai",
+    "item": [
+      { "kode": "SP-005", "nama": "Filter udara", "jenis": "Barang", "jml": 1, "harga": 40000 }
+    ],
+    "total": 40000
+  },
+  {
+    "nomor": "TRX-0003",
+    "waktu": "17 Nov 2026, 14:20",
+    "kasir": "Coswara",
+    "metode": "QRIS",
+    "item": [
+      { "kode": "JS-001", "nama": "Ganti Oli", "jenis": "Jasa", "jml": 1, "harga": 20000 },
+      { "kode": "SP-001", "nama": "Oli MPX 2", "jenis": "Barang", "jml": 1, "harga": 55000 },
+      { "kode": "SP-004", "nama": "Busi NGK", "jenis": "Barang", "jml": 1, "harga": 25000 }
+    ],
+    "total": 100000
+  },
+  {
+    "nomor": "TRX-0004",
+    "waktu": "29 Nov 2026, 10:10",
+    "kasir": "Coswara",
+    "metode": "Tunai",
+    "item": [
+      { "kode": "SP-001", "nama": "Oli MPX 2", "jenis": "Barang", "jml": 1, "harga": 55000 }
+    ],
+    "total": 55000
+  }
+]
