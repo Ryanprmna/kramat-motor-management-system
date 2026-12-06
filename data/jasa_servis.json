@@ -1,0 +1,32 @@
+[
+  {
+    "kode": "JS-001",
+    "nama": "Ganti Oli",
+    "harga": 20000,
+    "deskripsi": "Penggantian oli mesin beserta pengecekan kebocoran."
+  },
+  {
+    "kode": "JS-002",
+    "nama": "Servis Ringan",
+    "harga": 75000,
+    "deskripsi": "Pembersihan filter udara, setel rantai, dan pengecekan rem."
+  },
+  {
+    "kode": "JS-003",
+    "nama": "Ganti Kampas Rem",
+    "harga": 30000,
+    "deskripsi": "Pemasangan kampas rem depan atau belakang, tidak termasuk harga barang."
+  },
+  {
+    "kode": "JS-004",
+    "nama": "Servis CVT",
+    "harga": 120000,
+    "deskripsi": "Pembersihan dan pelumasan sistem CVT untuk motor matic."
+  },
+  {
+    "kode": "JS-005",
+    "nama": "Tune Up Lengkap",
+    "harga": 150000,
+    "deskripsi": "Pemeriksaan dan penyetelan mesin secara menyeluruh."
+  }
+]

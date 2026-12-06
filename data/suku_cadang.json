@@ -1,0 +1,42 @@
+[
+  {
+    "kode": "SP-001",
+    "nama": "Oli MPX 2",
+    "kategori": "Oli",
+    "harga": 55000,
+    "stok": 3,
+    "min": 10
+  },
+  {
+    "kode": "SP-002",
+    "nama": "Yamalube",
+    "kategori": "Oli",
+    "harga": 48000,
+    "stok": 0,
+    "min": 10
+  },
+  {
+    "kode": "SP-003",
+    "nama": "Kampas rem",
+    "kategori": "Sparepart",
+    "harga": 65000,
+    "stok": 2,
+    "min": 10
+  },
+  {
+    "kode": "SP-004",
+    "nama": "Busi NGK",
+    "kategori": "Sparepart",
+    "harga": 25000,
+    "stok": 25,
+    "min": 10
+  },
+  {
+    "kode": "SP-005",
+    "nama": "Filter udara",
+    "kategori": "Sparepart",
+    "harga": 40000,
+    "stok": 14,
+    "min": 5
+  }
+]

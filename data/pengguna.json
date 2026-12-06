@@ -1,0 +1,20 @@
+[
+  {
+    "username": "coswara",
+    "password": "coswara123",
+    "role": "kasir",
+    "nama": "Coswara"
+  },
+  {
+    "username": "yeyen",
+    "password": "yeyen123",
+    "role": "kasir",
+    "nama": "Yeyen"
+  },
+  {
+    "username": "owner",
+    "password": "owner123",
+    "role": "owner",
+    "nama": "Owner"
+  }
+]
